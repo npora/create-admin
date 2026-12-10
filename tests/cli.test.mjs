@@ -27,12 +27,21 @@ test('package name, binary, lock metadata and CLI version agree', async () => {
   assert.match(run(['--help']).stdout, /--framework/);
   assert.match(run(['--help']).stdout, /https:\/\/www\.npora\.live/);
   assert.match(run(['--help']).stdout, /--preset/);
+  assert.doesNotMatch(run(['--help']).stdout, /--install|--api-url/);
   assert.match(run(['bad', '--preset', 'unknown']).stderr, /模板仅支持/);
   assert.match(run(['bad', '--framework', 'unknown']).stderr, /框架仅支持/);
   for (const flags of [['--demo'], ['--preset', 'demo'], ['--preset', 'worker']]) {
     const rejected = run(['bad', ...flags]);
     assert.equal(rejected.status, 1);
     assert.match(rejected.stderr, /已移除/);
+  }
+  for (const flags of [
+    ['--api-url', 'https://api.example.com'],
+    ['--install', 'npm']
+  ]) {
+    const rejected = run(['bad', ...flags]);
+    assert.equal(rejected.status, 1);
+    assert.match(rejected.stderr, /unknown option/);
   }
 });
 
@@ -66,10 +75,12 @@ test('successful project creation highlights all online resources', async (t) =>
   await writeFile(path.join(template, 'database/mysql/02-seed.sql'), '-- seed\n');
 
   const result = run(
-    ['my-admin', '--yes', '--framework', 'vue', '--template-dir', './template', '--install', 'skip'],
+    ['my-admin', '--yes', '--framework', 'vue', '--template-dir', './template'],
     cwd
   );
   assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /自行安装依赖并配置后端/);
+  assert.doesNotMatch(result.stdout, /npm install|pnpm install|yarn install/);
   for (const text of [
     '在线资源与演示',
     '官网  https://www.npora.live/',

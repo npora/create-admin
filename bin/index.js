@@ -7,11 +7,6 @@ import ora from 'ora';
 import chalk from 'chalk';
 import { createProject } from '../src/create-project.js';
 import { FRAMEWORKS, resolveFramework, resolvePreset } from '../src/presets.js';
-import {
-  installProject,
-  projectCommands,
-  resolveInstallChoice
-} from '../src/install.js';
 
 const pkg = JSON.parse(
   await readFile(new URL('../package.json', import.meta.url), 'utf8')
@@ -33,9 +28,7 @@ program
   .option('--framework <framework>', '框架：vue（默认）、react')
   .option('--preset <preset>', '兼容参数，支持 starter')
   .addOption(new Option('--demo').hideHelp())
-  .option('--api-url <url>', '配置自己的 HTTP 后端地址')
-  .option('--ref <ref>', '模板分支或标签（Vue 默认为生成器同版本标签，React 默认为 main）')
-  .option('--install <manager>', '创建后安装依赖：npm、pnpm、yarn、skip')
+  .option('--ref <ref>', '模板分支或标签（默认为生成器同版本标签）')
   .option('--template-dir <directory>', '从本地模板创建，供离线开发和验证')
   .addHelpText(
     'after',
@@ -45,7 +38,6 @@ program
     const preset = resolvePreset(options.preset, options.demo);
     let framework =
       options.framework === undefined ? undefined : resolveFramework(options.framework);
-    let install = resolveInstallChoice(options.install);
     let project;
     if (!projectName && !options.yes && !process.stdin.isTTY)
       throw new Error('请提供项目名称，或使用 --yes 采用默认名称。');
@@ -89,8 +81,7 @@ program
         ...options,
         preset,
         framework,
-        ref: options.ref ?? (framework === 'vue' ? `v${pkg.version}` : 'main'),
-        apiURL: options.apiUrl
+        ref: options.ref ?? `v${pkg.version}`
       });
       spinner.succeed('项目已创建');
       console.log(
@@ -98,53 +89,10 @@ program
           `\n${project.projectName} 初始化完成（${project.presetLabel}）。`
         )
       );
-      if (install === undefined && process.stdin.isTTY && !options.yes) {
-        const prompt = createInterface({
-          input: process.stdin,
-          output: process.stdout
-        });
-        try {
-          console.log(
-            '是否立即安装依赖？\n  1. npm\n  2. pnpm\n  3. Yarn\n  4. 跳过（默认）'
-          );
-          while (install === undefined) {
-            const answer =
-              (await prompt.question('请选择 (4): ')).trim() || '4';
-            install = {
-              1: 'npm',
-              2: 'pnpm',
-              3: 'yarn',
-              4: 'skip',
-              npm: 'npm',
-              pnpm: 'pnpm',
-              yarn: 'yarn',
-              skip: 'skip'
-            }[answer];
-            if (!install) console.log('请输入 1、2、3、4 或包管理器名称。');
-          }
-        } finally {
-          prompt.close();
-        }
-      }
-      const manager = install && install !== 'skip' ? install : 'npm';
-      const commands = projectCommands(project, manager);
-      if (install && install !== 'skip') {
-        console.log(`正在使用 ${manager} 安装依赖…`);
-        await installProject(project, manager);
-        console.log('依赖安装完成。');
-      }
+      console.log(`\n  cd ${project.projectName}\n`);
       console.log(
-        `\n  cd ${project.projectName}\n  ${install && install !== 'skip' ? '' : `${commands.install}\n  `}${commands.start}\n`
+        '已生成纯净版。请查看项目 README.md 和 docs/api.md，自行安装依赖并配置后端。'
       );
-      console.log('支持 npm、pnpm 或 Yarn，不限制包管理器版本。');
-      if (options.apiUrl !== undefined)
-        console.log(
-          '已在 .env.development 配置后端地址，请使用该后端初始化的账号。'
-        );
-      else
-        console.log(
-          '请先启动自己的后端，或修改 .env.development 中的 VITE_API_URL。'
-        );
       console.log(
         'MySQL 初始化使用 database/mysql/init.sh，已有数据库的升级步骤见 database/mysql/README.md。'
       );
@@ -154,10 +102,8 @@ program
     } catch (error) {
       if (!project) spinner.fail('项目创建失败');
       else {
-        const manager = install && install !== 'skip' ? install : 'npm';
-        const commands = projectCommands(project, manager);
         console.error(
-          `项目已保留在 ${project.directory}。可稍后重试：\n  cd ${project.projectName}\n  ${commands.install}\n  ${commands.start}`
+          `项目已保留在 ${project.directory}。请查看项目 README.md 继续配置。`
         );
       }
       throw error;

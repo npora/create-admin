@@ -64,15 +64,18 @@ jobs:
           cache-dependency-path: '**/package-lock.json'
       - name: Install generator dependencies
         run: npm ci --prefix create-nova-admin
-      - name: Generate and install a starter project
+      - name: Generate a starter project
         env:
           FRAMEWORK: ${{ matrix.framework }}
           MANAGER: ${{ matrix.manager }}
         run: |
           node create-nova-admin/bin/index.js generated-admin --yes \
-            --framework "$FRAMEWORK" --template-dir template --install "$MANAGER"
-      - name: Check and build the generated project
+            --framework "$FRAMEWORK" --template-dir template
+      - name: Install, check and build the generated project
         working-directory: generated-admin
+        env:
+          MANAGER: ${{ matrix.manager }}
         run: |
-          npm run check:all
-          npm run build
+          "$MANAGER" install
+          "$MANAGER" run check:all
+          "$MANAGER" run build

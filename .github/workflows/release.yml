@@ -52,16 +52,17 @@ jobs:
       - run: node ../admin-template/scripts/release/verify.mjs "$RELEASE_TAG"
       - run: npm ci
       - run: npm run check
-      - name: Generate, install and check both starter projects
+      - name: Generate and check both starter projects
         run: |
           cd ..
           for framework in vue react; do
             template=admin-template
             if [ "$framework" = react ]; then template=admin-template-react; fi
             node create-nova-admin/bin/index.js "generated-$framework" --yes \
-              --framework "$framework" --template-dir "$template" --install npm
+              --framework "$framework" --template-dir "$template"
             (
               cd "generated-$framework"
+              npm ci
               npm run check:all
               npm run build
             )

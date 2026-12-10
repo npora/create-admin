@@ -6,8 +6,6 @@ import {
   readFile,
   writeFile,
   symlink,
-  chmod,
-  realpath,
   lstat,
   readdir,
   rm
@@ -19,8 +17,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import {
   createProject,
-  validateProjectName,
-  normalizeApiURL
+  validateProjectName
 } from '../src/create-project.js';
 
 async function fixture(t) {
@@ -196,8 +193,7 @@ test('starter creation preserves SQL and excludes optional modules, excludes per
   const result = await createProject({
     projectName: 'my-admin',
     cwd,
-    templateDir: source,
-    apiURL: 'https://api.example.com/'
+    templateDir: source
   });
   const target = result.directory;
   const pkg = JSON.parse(
@@ -264,7 +260,7 @@ test('starter creation preserves SQL and excludes optional modules, excludes per
     '# Application CI'
   );
   assert.equal(pkg.scripts['dev:demo'], undefined);
-  assert.match(env, /VITE_API_URL=https:\/\/api.example.com\n/);
+  assert.match(env, /VITE_API_URL=http:\/\/localhost:8080\n/);
   assert.doesNotMatch(env, /PRIVATE_TOKEN/);
   assert.match(env, /^VITE_APP_TITLE=Fixture$/m);
   assert.equal(env.match(/^VITE_API_URL=/gm).length, 1);
@@ -348,7 +344,7 @@ test('current repository/ref is downloaded and failed or incomplete downloads le
   ]);
 });
 
-test('project and API inputs reject traversal, shell text and credentials', () => {
+test('project names reject traversal and shell text', () => {
   for (const name of [
     '',
     '.',
@@ -365,14 +361,6 @@ test('project and API inputs reject traversal, shell text and credentials', () =
     assert.throws(() => validateProjectName(name));
   }
   assert.equal(validateProjectName('my-admin_2'), 'my-admin_2');
-  for (const value of [
-    'ftp://api.example.com',
-    'https://user:secret@api.example.com',
-    'https://api.example.com?token=secret',
-    'not-a-url'
-  ]) {
-    assert.throws(() => normalizeApiURL(value));
-  }
 });
 
 test('presets reject unsupported selections and stale snapshots before creating a project', async (t) => {
@@ -403,7 +391,7 @@ test('presets reject unsupported selections and stale snapshots before creating 
   await assert.rejects(lstat(path.join(cwd, 'stale')), { code: 'ENOENT' });
 });
 
-test('custom API CLI uses its own backend and login instructions', async (t) => {
+test('CLI leaves API configuration and dependency installation to the user', async (t) => {
   const { cwd, source } = await fixture(t);
   const cli = fileURLToPath(new URL('../bin/index.js', import.meta.url));
   const result = spawnSync(
@@ -415,23 +403,19 @@ test('custom API CLI uses its own backend and login instructions', async (t) => 
       '--preset',
       'starter',
       '--template-dir',
-      source,
-      '--api-url',
-      'https://api.example.com/v1/$service'
+      source
     ],
     { cwd, encoding: 'utf8' }
   );
   assert.equal(result.status, 0, result.stderr);
-  assert.match(result.stdout, /使用该后端初始化的账号/);
-  assert.match(result.stdout, /npm run dev\n/);
+  assert.match(result.stdout, /自行安装依赖并配置后端/);
+  assert.doesNotMatch(result.stdout, /npm install|npm run dev/);
   assert.doesNotMatch(result.stdout, /演示账号|npm run dev:demo/);
   const env = await readFile(
     path.join(cwd, 'custom-api-cli', '.env.development'),
     'utf8'
   );
-  assert.ok(
-    env.split('\n').includes('VITE_API_URL=https://api.example.com/v1/\\$service')
-  );
+  assert.ok(env.split('\n').includes('VITE_API_URL=http://localhost:8080'));
 });
 
 test('changed source lock requires regeneration and never leaves a project', async (t) => {
@@ -500,87 +484,6 @@ test('legacy pnpm snapshot remains readable without pinning the generated manage
   assert.equal(pkg.packageManager, undefined);
 });
 
-test('explicit installs use the selected executable and cwd; failures preserve the generated project', async (t) => {
-  const { cwd, source } = await fixture(t);
-  const bin = path.join(cwd, 'test-bin');
-  await mkdir(bin);
-  const body = `const fs = require('node:fs');
-fs.writeFileSync('install-call.json', JSON.stringify({ cwd: process.cwd(), args: process.argv.slice(2) }));
-process.exit(Number(process.env.TEST_INSTALL_EXIT || 0));`;
-  for (const manager of ['npm', 'pnpm', 'yarn']) {
-    if (process.platform === 'win32') {
-      const script = path.join(bin, `${manager}.cjs`);
-      await writeFile(script, body);
-      await writeFile(
-        path.join(bin, `${manager}.cmd`),
-        `@"${process.execPath}" "${script}" %*`
-      );
-    } else {
-      const script = path.join(bin, manager);
-      await writeFile(script, `#!${process.execPath}\n${body}`);
-      await chmod(script, 0o755);
-    }
-  }
-  const cli = fileURLToPath(new URL('../bin/index.js', import.meta.url));
-  const run = (name, manager, exit = '0') =>
-    spawnSync(
-      process.execPath,
-      [cli, name, '--yes', '--template-dir', source, '--install', manager],
-      {
-        cwd,
-        encoding: 'utf8',
-        timeout: 15000,
-        env: {
-          ...process.env,
-          PATH: `${bin}${path.delimiter}${process.env.PATH}`,
-          TEST_INSTALL_EXIT: exit
-        }
-      }
-    );
-  for (const manager of ['npm', 'pnpm', 'yarn']) {
-    const name = `installed-${manager}`;
-    const result = run(name, manager);
-    assert.equal(result.status, 0, result.stderr);
-    const call = JSON.parse(
-      await readFile(path.join(cwd, name, 'install-call.json'), 'utf8')
-    );
-    assert.equal(
-      await realpath(call.cwd),
-      await realpath(path.join(cwd, name))
-    );
-    assert.deepEqual(call.args, ['install']);
-    assert.match(result.stdout, /依赖安装完成/);
-    assert.ok(
-      result.stdout.includes(
-        manager === 'yarn' ? 'yarn dev' : `${manager} run dev`
-      )
-    );
-    assert.equal(
-      JSON.parse(await readFile(path.join(cwd, name, 'package.json')))
-        .packageManager,
-      undefined
-    );
-  }
-  const failed = run('failed-install', 'npm', '9');
-  assert.equal(failed.status, 1);
-  assert.match(failed.stderr, /项目已保留/);
-  assert.ok(
-    (await lstat(path.join(cwd, 'failed-install', 'src/main.ts'))).isFile()
-  );
-  const skipped = run('skipped-install', 'skip');
-  assert.equal(skipped.status, 0);
-  await assert.rejects(
-    lstat(path.join(cwd, 'skipped-install', 'install-call.json')),
-    { code: 'ENOENT' }
-  );
-  const invalid = run('invalid-install', 'npm;echo');
-  assert.equal(invalid.status, 1);
-  await assert.rejects(lstat(path.join(cwd, 'invalid-install')), {
-    code: 'ENOENT'
-  });
-});
-
-
 test('pure Vue and React templates use their own repository with a shared starter contract', async (t) => {
   const cwd = await mkdtemp(path.join(tmpdir(), 'nova-pure-'));
   t.after(() => rm(cwd, { recursive: true, force: true }));
@@ -593,7 +496,6 @@ test('pure Vue and React templates use their own repository with a shared starte
       cwd,
       framework,
       preset: 'starter',
-      apiURL: 'https://api.example.com',
       ref: 'v2.0.0',
       download: async (input, { dir }) => {
         assert.equal(input, `github:npora/${repository}#v2.0.0`);
@@ -603,6 +505,7 @@ test('pure Vue and React templates use their own repository with a shared starte
           'database/mysql/02-seed.sql': '-- seed',
           'vite.config.ts': 'export default {};',
           'package.json': '{"scripts":{"dev":"vite","build":"vite build"}}',
+          '.env.development': 'VITE_API_URL=http://localhost:8080\n',
           'package-lock.json': '{"lockfileVersion":3,"packages":{"":{}}}'
         };
         for (const [name, content] of Object.entries(files)) {
@@ -614,9 +517,9 @@ test('pure Vue and React templates use their own repository with a shared starte
     });
     assert.equal(result.framework, framework);
     assert.equal(result.startCommand, 'npm run dev');
-    assert.match(
+    assert.equal(
       await readFile(path.join(result.directory, '.env.development'), 'utf8'),
-      /^VITE_API_URL=https:\/\/api\.example\.com$/m
+      'VITE_API_URL=http://localhost:8080\n'
     );
     assert.equal(
       JSON.parse(await readFile(path.join(result.directory, 'package-lock.json'), 'utf8')).packages[''].name,

@@ -1,6 +1,6 @@
 {
   "name": "@npora/create-admin",
-  "version": "1.0.29",
+  "version": "1.0.30",
   "description": "Npora Admin Vue/React 纯净后台脚手架，内置 MySQL 权限表",
   "type": "module",
   "bin": {
@@ -30,7 +30,7 @@
   },
   "scripts": {
     "test": "node --test tests/cli.test.mjs tests/create-project.test.mjs",
-    "check": "node --check bin/index.js && node --check src/create-project.js && node --check src/presets.js && node --check src/install.js && node --test tests/cli.test.mjs tests/create-project.test.mjs",
+    "check": "node --check bin/index.js && node --check src/create-project.js && node --check src/presets.js && node --test tests/cli.test.mjs tests/create-project.test.mjs",
     "release:prepare": "node ../admin-template/scripts/release/prepare.mjs"
   },
   "files": [

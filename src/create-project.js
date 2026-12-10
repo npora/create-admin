@@ -33,27 +33,6 @@ export function validateProjectName(name) {
   return name;
 }
 
-export function normalizeApiURL(value) {
-  let url;
-  try {
-    url = new URL(value);
-  } catch {
-    throw new Error('后端地址必须是完整的 http:// 或 https:// URL。');
-  }
-  if (
-    !['http:', 'https:'].includes(url.protocol) ||
-    url.username ||
-    url.password ||
-    url.search ||
-    url.hash
-  ) {
-    throw new Error(
-      '后端地址只支持 HTTP/HTTPS，不能包含账号、密码、查询参数或片段。'
-    );
-  }
-  return url.toString().replace(/\/$/, '');
-}
-
 const rootEnvFiles = new Set([
   '.env',
   '.env.development',
@@ -198,7 +177,6 @@ export async function createProject({
   demo = false,
   preset,
   framework,
-  apiURL,
   ref = 'main',
   templateDir,
   download = downloadTemplate
@@ -214,8 +192,6 @@ export async function createProject({
   ) {
     throw new Error('模板版本必须是有效的分支或标签名称。');
   }
-  const backend =
-    apiURL === undefined ? undefined : normalizeApiURL(apiURL);
   const target = path.resolve(cwd, projectName);
   try {
     await lstat(target);
@@ -280,29 +256,15 @@ export async function createProject({
         throw error;
       }
     );
-    const developmentApiURL =
-      backend ?? 'http://localhost:8080';
-    const values = new Map([['VITE_DEMO_ENABLED', undefined]]);
-    if (developmentApiURL) {
-      // Vite expands dollar signs when loading dotenv files.
-      const escapedApiURL = developmentApiURL.replaceAll('$', () => '\\$');
-      values.set('VITE_API_URL', escapedApiURL);
-    }
     const development = previousDevelopment
       .split(/\r?\n/)
       .filter((line) => {
         const key = /^\s*(?:export\s+)?(\w+)\s*=/.exec(line)?.[1];
-        return !values.has(key);
+        return key !== 'VITE_DEMO_ENABLED';
       })
       .join('\n')
-      .trimEnd();
-    const settings = [...values]
-      .filter(([, value]) => value !== undefined)
-      .map(([key, value]) => `${key}=${value}`);
-    await writeFile(
-      developmentPath,
-      [development, ...settings].filter(Boolean).join('\n') + '\n'
-    );
+      .trim();
+    await writeFile(developmentPath, development ? `${development}\n` : '');
     for (const name of ['.env', '.env.production'])
       await writeFile(path.join(prepared, name), '', { flag: 'a' });
 
