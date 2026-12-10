@@ -73,7 +73,7 @@ test('successful project creation highlights all online resources', async (t) =>
   for (const text of [
     '在线资源与演示',
     '官网  https://www.npora.live/',
-    'Vue 后台演示  https://admin.npora.live/',
+    'Vue 后台演示  https://vue.npora.live/',
     'React 后台演示  https://react.npora.live/',
     'Request 控制台  https://request.npora.live/'
   ])

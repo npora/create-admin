@@ -2,9 +2,9 @@
 
 创建 Vue 或 React 的 TypeScript 纯净后台项目，内置登录、动态菜单、权限、系统管理和操作审计。支持搜索可访问的菜单，并在本机设置主题色、菜单布局和页签风格。
 
-[![操作演示 GIF，展示登录、首页、用户管理和操作审计](https://raw.githubusercontent.com/npora/admin-template/main/docs/showcase/overview.gif)](https://admin.npora.live)
+[![操作演示 GIF，展示登录、首页、用户管理和操作审计](https://raw.githubusercontent.com/npora/admin-template/main/docs/showcase/overview.gif)](https://vue.npora.live)
 
-[Npora 官网](https://www.npora.live/) · [Vue 在线演示](https://admin.npora.live/) · [React 在线演示](https://react.npora.live/)
+[Npora 官网](https://www.npora.live/) · [Vue 在线演示](https://vue.npora.live/) · [React 在线演示](https://react.npora.live/)
 
 Vue 与 React 在线演示均已开放。Vue 演示使用公开账号 `admin` 和演示密码 `123456`；体验会话撤销时，请使用自行创建的测试账号。
 
@@ -48,13 +48,13 @@ Vue 与 React 纯净版均需自有后端提供相应接口。按生成项目 `d
 - [应用设置、菜单搜索与缓存](https://github.com/npora/admin-template/blob/main/docs/development.md#本地偏好与缓存)
 - [登录、首页和系统管理截图](https://github.com/npora/admin-template/tree/main/docs/showcase) · [会话管理与权限预览](https://github.com/npora/admin-template/blob/main/docs/account-management.md)
 - [接口契约](https://github.com/npora/admin-template/blob/main/docs/api.md) · [接入自有后端](https://github.com/npora/admin-template/blob/main/docs/backend-replacement.md)
-- [Vue 在线数据库指南](https://admin.npora.live/database/) · [React 在线数据库指南](https://react.npora.live/database/)
+- [Vue 在线数据库指南](https://vue.npora.live/database/) · [React 在线数据库指南](https://react.npora.live/database/)
 - [MySQL 初始化与迁移](https://github.com/npora/admin-template/tree/main/database/mysql) · [登录与验证器设置](https://github.com/npora/admin-template/blob/main/docs/authentication.md)
 - [Vue 模板源码](https://github.com/npora/admin-template) · [React 模板源码](https://github.com/npora/admin-template-react) · [变更记录](CHANGELOG.md) · [许可证](LICENSE)
 
 ## 在线资源
 
 - 官网：<https://www.npora.live/>
-- Vue 后台演示：<https://admin.npora.live/>
+- Vue 后台演示：<https://vue.npora.live/>
 - React 后台演示：<https://react.npora.live/>
 - `@npora/request` 控制台：<https://request.npora.live/>
