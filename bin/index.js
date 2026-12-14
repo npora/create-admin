@@ -93,7 +93,7 @@ program
       );
       console.log(`\n  cd ${project.projectName}\n`);
       console.log(
-        '已生成纯净版。请查看项目 README.md 和 docs/api.md，自行安装依赖并配置后端。'
+        '已生成纯净版。请查看项目 README.md 和 https://www.npora.live/api-guide/，自行安装依赖并配置后端。'
       );
       console.log(
         'MySQL 初始化使用 database/mysql/init.sh，已有数据库的升级步骤见 database/mysql/README.md。'

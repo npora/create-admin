@@ -4,35 +4,68 @@
 
 [![操作演示 GIF，展示登录、首页、用户管理和操作审计](https://raw.githubusercontent.com/npora/admin-template/main/docs/showcase/overview.gif)](https://vue.npora.live)
 
-[Npora 官网](https://www.npora.live/) · [Vue 在线演示](https://vue.npora.live/) · [React 在线演示](https://react.npora.live/)
+[Npora 官网](https://www.npora.live/) · [Vue 在线演示](https://vue.npora.live/) · [React 在线演示](https://react.npora.live/) · [Request 控制台](https://request.npora.live/zh-cn/playground/)
 
-Vue 与 React 在线演示均已开放。Vue 演示使用公开账号 `admin` 和演示密码 `123456`；体验会话撤销时，请使用自行创建的测试账号。
+两套演示共用 API 和演示数据库。公开账号为 `admin`，密码为 `123456`。生成的项目连接你自己的后端，登录时请使用该后端创建的账号。
 
 ## 快速开始
 
-建议使用 Node.js 24 LTS。生成器 CLI 最低要求 Node.js 22.12；生成的 Vue / React 项目需要 Node.js 22.18 或更新的 22.x，或 Node.js 24.11 及以上版本。
+推荐使用 Node.js 24 LTS。生成器需要 Node.js 22.12 或以上版本，生成的项目需要 Node.js 22.18 或更新的 22.x，或 Node.js 24.11 及以上版本。
 
 ```sh
 npx @npora/create-admin@latest my-admin
 cd my-admin
 ```
 
-生成器支持 Vue 和 React 两种纯净后台模板。输入项目名后，交互选择 Vue 或 React；默认 Vue。生成器只负责创建项目，不选择包管理器、不安装依赖，也不设置 API 地址。进入项目后，请按自己的开发环境安装依赖，再参照项目内的 `README.md`、`docs/api.md` 和 `docs/backend-replacement.md` 配置后端。
+在终端选择 `1`（Vue，默认）或 `2`（React）。省略 `my-admin` 时，终端会先询问项目名称。生成器只创建纯净版项目，依赖安装和后端配置由你控制。
 
-Vue 和 React 模板的功能覆盖一致，框架与 UI 技术栈不同。`npx @npora/create-admin@latest` 使用 npm 最新发布版，能力以该版本实际发布内容为准。
+| 框架 | 选择参数 | 技术栈 | 默认开发地址 |
+| --- | --- | --- | --- |
+| Vue | `--framework vue` | Vue 3、Element Plus、Pinia | http://localhost:8000 |
+| React | `--framework react` | React、Ant Design | http://localhost:9000 |
 
-| 框架 | 选择参数 | 模板技术栈 |
+### 接入后端并启动
+
+1. 按生成项目的 `database/mysql/README.md` 初始化或升级数据库。参考[共享接口契约](https://github.com/npora/admin-template/blob/v1.1.0/docs/api.md)和[后端接入指南](https://www.npora.live/api-guide/)准备登录、菜单和权限接口。模板包含前端和 MySQL 脚本，后端服务需单独运行。
+2. 检查 `.env.development` 中的 `VITE_API_URL`，默认指向 `http://localhost:8080`。开发代理转发 `/api/auth/login` 时，Vue 默认发送 `/auth/login`，React 默认发送 `/api/auth/login`。请按后端路由配置代理。
+3. 在项目目录中使用自己的包管理器安装依赖并启动。以 npm 为例：
+
+```sh
+npm ci
+npm run dev
+```
+
+上线前运行 `npm run check:all` 和 `npm run build`，将 `dist/` 部署到静态服务器，并配置同源 `/api` 转发和前端路由回退。
+
+## 1.1.0 的页面缓存和版本更新
+
+Vue 和 React 都按需加载页面。在项目的 `.env` 中调整以下设置后重新构建。
+
+| 配置项 | 默认值 | 作用 |
 | --- | --- | --- |
-| Vue（默认） | `--framework vue` | Vue 3、Element Plus、Pinia |
-| React | `--framework react` | React、Ant Design |
+| `VITE_PAGE_CACHE_LIMIT` | `10` | 最多保留 10 个启用 `keepAlive` 的非活动页面实例。超出时先释放最久未使用的实例，保留页签。设为 `0` 可关闭非活动页面缓存。 |
+| `VITE_PWA_ENABLED` | `true` | 生产环境检测新版，用户确认后才刷新。设为 `false` 即可关闭版本检查。 |
 
-CLI 兼容 `--preset starter`。生成项目后，在 `.env.development` 中手动设置开发 API 地址；生产环境按项目部署文档配置。旧版的 `--preset worker`、`--preset demo` 和 `--demo` 已移除，体验功能请访问在线演示。运行 `npx @npora/create-admin@latest --help` 查看高级参数。
+版本检查不会预下载所有页面或缓存业务接口。主要编辑表单离开前会提示确认，草稿不会持久化。部署时建议至少保留上一版带哈希的 JS 和 CSS，让暂缓更新的标签页继续加载资源。
 
-Vue 和 React 默认下载与生成器版本一致的模板标签。用 `--ref` 可指定标签或分支，用 `--template-dir` 可验证本地模板。
+## 命令行参数
 
-生成后，请查看项目 README 和接口文档，按自己的开发环境安装依赖、配置 API 和数据库，再启动项目。
+默认下载与生成器版本相同的模板标签。要固定版本并跳过交互，可运行：
 
-纯净版保留核心前端、静态资源、MySQL 脚本和开发所需的构建配置、文档与测试。生成项目不包含 Workers、演示页面或部署工具，也没有 `VITE_DEMO_ENABLED`。Google Authenticator 默认关闭。
+```sh
+npx @npora/create-admin@1.1.0 my-react-admin --framework react --yes
+```
+
+| 参数 | 用途 |
+| --- | --- |
+| `[project-name]` | 新项目目录名，例如 `my-admin`。使用小写字母或数字开头，不传路径或已有目录。 |
+| `--framework vue` 或 `--framework react` | 直接选择框架。 |
+| `-y`、`--yes` | 跳过交互。未提供项目名时使用 `nova-admin-app`，未指定框架时使用 Vue。 |
+| `--ref <ref>` | 指定远程模板标签或分支，例如 `--ref v1.1.0`。 |
+| `--template-dir <directory>` | 从本地目录读取模板，跳过远程下载。请指定与本地源码一致的框架。 |
+| `--preset starter` | 兼容旧命令，仅支持纯净版。 |
+| `-h`、`--help` | 查看命令帮助和在线资源。 |
+| `-V`、`--version` | 查看生成器版本。 |
 
 ## 账号与权限
 
@@ -51,10 +84,3 @@ Vue 与 React 纯净版均需自有后端提供相应接口。按生成项目 `d
 - [Vue 与 React 共用的数据库指南](https://www.npora.live/database/) · [Go 和 Node.js 示例 API 接入指南](https://www.npora.live/api-guide/)
 - [MySQL 初始化与迁移](https://github.com/npora/admin-template/tree/main/database/mysql) · [登录与验证器设置](https://github.com/npora/admin-template/blob/main/docs/authentication.md)
 - [Vue 模板源码](https://github.com/npora/admin-template) · [React 模板源码](https://github.com/npora/admin-template-react) · [变更记录](CHANGELOG.md) · [许可证](LICENSE)
-
-## 在线资源
-
-- 官网：<https://www.npora.live/>
-- Vue 后台演示：<https://vue.npora.live/>
-- React 后台演示：<https://react.npora.live/>
-- `@npora/request` 控制台：<https://request.npora.live/>
