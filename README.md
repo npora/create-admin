@@ -48,7 +48,7 @@ Vue 与 React 纯净版均需自有后端提供相应接口。按生成项目 `d
 - [应用设置、菜单搜索与缓存](https://github.com/npora/admin-template/blob/main/docs/development.md#本地偏好与缓存)
 - [登录、首页和系统管理截图](https://github.com/npora/admin-template/tree/main/docs/showcase) · [会话管理与权限预览](https://github.com/npora/admin-template/blob/main/docs/account-management.md)
 - [接口契约](https://github.com/npora/admin-template/blob/main/docs/api.md) · [接入自有后端](https://github.com/npora/admin-template/blob/main/docs/backend-replacement.md)
-- [Vue 在线数据库指南](https://vue.npora.live/database/) · [React 在线数据库指南](https://react.npora.live/database/)
+- [Vue 与 React 共用的数据库指南](https://www.npora.live/database/) · [Go 和 Node.js 示例 API 接入指南](https://www.npora.live/api-guide/)
 - [MySQL 初始化与迁移](https://github.com/npora/admin-template/tree/main/database/mysql) · [登录与验证器设置](https://github.com/npora/admin-template/blob/main/docs/authentication.md)
 - [Vue 模板源码](https://github.com/npora/admin-template) · [React 模板源码](https://github.com/npora/admin-template-react) · [变更记录](CHANGELOG.md) · [许可证](LICENSE)
 

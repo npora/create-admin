@@ -14,6 +14,8 @@ const pkg = JSON.parse(
 const program = new Command();
 const onlineLinks = [
   ['官网', 'https://www.npora.live/'],
+  ['数据库指南', 'https://www.npora.live/database/'],
+  ['API 接入指南', 'https://www.npora.live/api-guide/'],
   ['Vue 后台演示', 'https://vue.npora.live/'],
   ['React 后台演示', 'https://react.npora.live/'],
   ['Request 控制台', 'https://request.npora.live/']
