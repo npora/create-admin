@@ -21,6 +21,8 @@ test('package name, binary, lock metadata and CLI version agree', async () => {
   const lock = JSON.parse(await readFile(path.join(root, 'package-lock.json')));
   assert.deepEqual(pkg.bin, { 'create-admin': 'bin/index.js' });
   assert.equal(lock.name, pkg.name);
+  assert.equal(lock.version, pkg.version);
+  assert.equal(lock.packages[''].version, pkg.version);
   assert.equal(lock.packages[''].name, pkg.name);
   assert.deepEqual(lock.packages[''].bin, pkg.bin);
   assert.equal(run(['--version']).stdout.trim(), pkg.version);

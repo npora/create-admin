@@ -487,6 +487,8 @@ test('legacy pnpm snapshot remains readable without pinning the generated manage
 test('pure Vue and React templates use their own repository with a shared starter contract', async (t) => {
   const cwd = await mkdtemp(path.join(tmpdir(), 'nova-pure-'));
   t.after(() => rm(cwd, { recursive: true, force: true }));
+  const dependencies = { '@npora/request': '^2.1.0' };
+  const request = { version: '2.1.0', resolved: 'https://registry.npmjs.org/@npora/request/-/request-2.1.0.tgz' };
   for (const [framework, entry, repository] of [
     ['vue', 'main.ts', 'admin-template'],
     ['react', 'main.tsx', 'admin-template-react']
@@ -504,9 +506,15 @@ test('pure Vue and React templates use their own repository with a shared starte
           'database/mysql/01-schema.sql': '-- schema',
           'database/mysql/02-seed.sql': '-- seed',
           'vite.config.ts': 'export default {};',
-          'package.json': '{"scripts":{"dev":"vite","build":"vite build"}}',
+          'package.json': JSON.stringify({
+            scripts: { dev: 'vite', build: 'vite build' },
+            dependencies
+          }),
           '.env.development': 'VITE_API_URL=http://localhost:8080\n',
-          'package-lock.json': '{"lockfileVersion":3,"packages":{"":{}}}'
+          'package-lock.json': JSON.stringify({
+            lockfileVersion: 3,
+            packages: { '': { dependencies }, 'node_modules/@npora/request': request }
+          })
         };
         for (const [name, content] of Object.entries(files)) {
           const file = path.join(dir, name);
@@ -521,9 +529,11 @@ test('pure Vue and React templates use their own repository with a shared starte
       await readFile(path.join(result.directory, '.env.development'), 'utf8'),
       'VITE_API_URL=http://localhost:8080\n'
     );
-    assert.equal(
-      JSON.parse(await readFile(path.join(result.directory, 'package-lock.json'), 'utf8')).packages[''].name,
-      `app-${framework}`
-    );
+    const pkg = JSON.parse(await readFile(path.join(result.directory, 'package.json'), 'utf8'));
+    const lock = JSON.parse(await readFile(path.join(result.directory, 'package-lock.json'), 'utf8'));
+    assert.equal(lock.packages[''].name, `app-${framework}`);
+    assert.deepEqual(pkg.dependencies, dependencies);
+    assert.deepEqual(lock.packages[''].dependencies, dependencies);
+    assert.deepEqual(lock.packages['node_modules/@npora/request'], request);
   }
 });

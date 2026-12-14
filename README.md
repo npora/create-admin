@@ -24,9 +24,15 @@ cd my-admin
 | Vue | `--framework vue` | Vue 3、Element Plus、Pinia | http://localhost:8000 |
 | React | `--framework react` | React、Ant Design | http://localhost:9000 |
 
+### 请求层
+
+1.1.1 版的 Vue 和 React 模板都使用 `@npora/request` 2.1.0。生成器保留所选模板的依赖声明和锁文件。使用 `--ref` 或 `--template-dir` 时，依赖版本跟随指定的模板。
+
+新增业务接口时，把请求函数放在 `src/api/modules/`，复用 `src/api/client.ts` 的请求客户端。查询参数和 JSON 请求体分别使用 `query` 与 `json`。具体参数见 [Request API 文档](https://github.com/npora/request/blob/main/docs/api.md)。
+
 ### 接入后端并启动
 
-1. 按生成项目的 `database/mysql/README.md` 初始化或升级数据库。参考[共享接口契约](https://github.com/npora/admin-template/blob/v1.1.0/docs/api.md)和[后端接入指南](https://www.npora.live/api-guide/)准备登录、菜单和权限接口。模板包含前端和 MySQL 脚本，后端服务需单独运行。
+1. 按生成项目的 `database/mysql/README.md` 初始化或升级数据库。参考[共享接口契约](https://github.com/npora/admin-template/blob/v1.1.1/docs/api.md)和[后端接入指南](https://www.npora.live/api-guide/)准备登录、菜单和权限接口。模板包含前端和 MySQL 脚本，后端服务需单独运行。
 2. 检查 `.env.development` 中的 `VITE_API_URL`，默认指向 `http://localhost:8080`。开发代理转发 `/api/auth/login` 时，Vue 默认发送 `/auth/login`，React 默认发送 `/api/auth/login`。请按后端路由配置代理。
 3. 在项目目录中使用自己的包管理器安装依赖并启动。以 npm 为例：
 
@@ -37,7 +43,7 @@ npm run dev
 
 上线前运行 `npm run check:all` 和 `npm run build`，将 `dist/` 部署到静态服务器，并配置同源 `/api` 转发和前端路由回退。
 
-## 1.1.0 的页面缓存和版本更新
+## 页面缓存和版本更新
 
 Vue 和 React 都按需加载页面。在项目的 `.env` 中调整以下设置后重新构建。
 
@@ -53,7 +59,7 @@ Vue 和 React 都按需加载页面。在项目的 `.env` 中调整以下设置�
 默认下载与生成器版本相同的模板标签。要固定版本并跳过交互，可运行：
 
 ```sh
-npx @npora/create-admin@1.1.0 my-react-admin --framework react --yes
+npx @npora/create-admin@1.1.1 my-react-admin --framework react --yes
 ```
 
 | 参数 | 用途 |
@@ -61,7 +67,7 @@ npx @npora/create-admin@1.1.0 my-react-admin --framework react --yes
 | `[project-name]` | 新项目目录名，例如 `my-admin`。使用小写字母或数字开头，不传路径或已有目录。 |
 | `--framework vue` 或 `--framework react` | 直接选择框架。 |
 | `-y`、`--yes` | 跳过交互。未提供项目名时使用 `nova-admin-app`，未指定框架时使用 Vue。 |
-| `--ref <ref>` | 指定远程模板标签或分支，例如 `--ref v1.1.0`。 |
+| `--ref <ref>` | 指定远程模板标签或分支，例如 `--ref v1.1.1`。 |
 | `--template-dir <directory>` | 从本地目录读取模板，跳过远程下载。请指定与本地源码一致的框架。 |
 | `--preset starter` | 兼容旧命令，仅支持纯净版。 |
 | `-h`、`--help` | 查看命令帮助和在线资源。 |
