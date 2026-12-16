@@ -102,10 +102,20 @@ test('doctor runs without generating a directory', async t => {
   assert.deepEqual(await (await import('node:fs/promises')).readdir(cwd), []);
 });
 
-test('doctor checks node, dependencies and effective API configuration', async t => {
-  const { supportedNode, doctor, developmentConfig } = await import('../src/doctor.js');
-  for (const version of ['22.17', '23.1', '24.10']) assert.equal(supportedNode(version), false);
-  for (const version of ['22.18', '24.11', '25.0']) assert.equal(supportedNode(version), true);
+test('npm engine range, lockfile and CLI agree on supported Node.js versions', async () => {
+  const { supportedNode } = await import('../src/doctor.js');
+  const pkg = JSON.parse(await readFile(path.join(root, 'package.json')));
+  const lock = JSON.parse(await readFile(path.join(root, 'package-lock.json')));
+  assert.equal(pkg.engines.node, '^22.18.0 || >=24.11.0');
+  assert.equal(lock.packages[''].engines.node, pkg.engines.node);
+  for (const version of ['21.9.0', '22.12.0', '22.17.9', '23.11.1', '24.10.9'])
+    assert.equal(supportedNode(version), false, version);
+  for (const version of ['22.18.0', '22.19.1', '24.11.0', '25.0.0'])
+    assert.equal(supportedNode(version), true, version);
+});
+
+test('doctor checks dependencies and effective API configuration', async t => {
+  const { doctor, developmentConfig } = await import('../src/doctor.js');
   const dir = await mkdtemp(path.join(tmpdir(), 'doctor-api-'));
   t.after(() => rm(dir, { recursive: true, force: true }));
   await mkdir(path.join(dir, 'build'));

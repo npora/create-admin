@@ -1,6 +1,6 @@
 {
   "name": "@npora/create-admin",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "description": "Npora Admin Vue/React 纯净后台脚手架，内置 MySQL 权限表",
   "type": "module",
   "bin": {
@@ -26,7 +26,7 @@
     "ora": "^8.0.1"
   },
   "engines": {
-    "node": ">=22.12.0"
+    "node": "^22.18.0 || >=24.11.0"
   },
   "scripts": {
     "test": "node --test tests/cli.test.mjs tests/create-project.test.mjs",
