@@ -20,10 +20,10 @@ jobs:
       matrix:
         node: [22, 24]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: ${{ matrix.node }}
           cache: npm
@@ -42,22 +42,22 @@ jobs:
         manager: [npm, pnpm]
     steps:
       - name: Check out this generator revision
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           path: create-nova-admin
           persist-credentials: false
       - name: Check out the selected template
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: ${{ matrix.framework == 'react' && 'npora/admin-template-react' || 'npora/admin-template' }}
           ref: main
           path: template
           persist-credentials: false
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
         if: matrix.manager == 'pnpm'
         with:
           version: 12.3.4
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
