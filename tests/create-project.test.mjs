@@ -409,7 +409,8 @@ test('CLI leaves API configuration and dependency installation to the user', asy
   );
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /自行安装依赖并配置后端/);
-  assert.doesNotMatch(result.stdout, /npm install|npm run dev/);
+  assert.doesNotMatch(result.stdout, /npm install|pnpm install/);
+  assert.match(result.stdout, /npm run dev .*pnpm dev .*yarn dev/);
   assert.doesNotMatch(result.stdout, /演示账号|npm run dev:demo/);
   const env = await readFile(
     path.join(cwd, 'custom-api-cli', '.env.development'),
@@ -536,4 +537,23 @@ test('pure Vue and React templates use their own repository with a shared starte
     assert.deepEqual(lock.packages[''].dependencies, dependencies);
     assert.deepEqual(lock.packages['node_modules/@npora/request'], request);
   }
+});
+
+test('retry transient errors with a fresh directory, fail closed on corrupt tagged template', async t => {
+  const { cwd, source } = await fixture(t);
+  const pins = JSON.parse(await readFile(new URL('../src/pins.json', import.meta.url)));
+  let attempts = 0;
+  await assert.rejects(createProject({
+    projectName: 'corrupt', cwd, ref: pins.ref,
+    download: async (_, { dir }) => {
+      if (++attempts === 1) {
+        await mkdir(dir);
+        throw new Error('fetch failed');
+      }
+      await mkdir(dir);
+      await writeFile(path.join(dir, 'partial'), 'incomplete');
+    }
+  }), /SHA-256/);
+  assert.equal(attempts, 2);
+  await assert.rejects(lstat(path.join(cwd, 'corrupt')), { code: 'ENOENT' });
 });

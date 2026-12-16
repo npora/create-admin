@@ -79,3 +79,9 @@ jobs:
           "$MANAGER" install
           "$MANAGER" run check:all
           "$MANAGER" run build
+      - name: Exercise generated dev proxy, login, session and navigation in Chrome
+        working-directory: generated-admin
+        run: |
+          export BROWSER_DEPS="$RUNNER_TEMP/browser-deps"
+          npm install --prefix "$BROWSER_DEPS" --ignore-scripts --no-save playwright-core@1.65.0
+          node ../create-nova-admin/tests/first-login.mjs

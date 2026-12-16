@@ -5,6 +5,7 @@ import { createInterface } from 'node:readline/promises';
 import { readFile } from 'node:fs/promises';
 import ora from 'ora';
 import chalk from 'chalk';
+import { doctor, supportedNode, developmentConfig } from '../src/doctor.js';
 import { createProject } from '../src/create-project.js';
 import { FRAMEWORKS, resolveFramework, resolvePreset } from '../src/presets.js';
 
@@ -34,9 +35,18 @@ program
   .option('--template-dir <directory>', '从本地模板创建，供离线开发和验证')
   .addHelpText(
     'after',
-    `\n在线资源：\n${onlineLinks.map(([label, url]) => `  ${label} ${url}`).join('\n')}\n`
+    `\ndoctor  在项目目录检查环境、依赖和 API 连接\n在线资源：\n${onlineLinks.map(([label, url]) => `  ${label} ${url}`).join('\n')}\n`
   )
   .action(async (projectName, options) => {
+    if (projectName === 'doctor' && process.argv.length === 3) {
+      for (const [ok, message] of await doctor()) {
+        console.log(ok ? chalk.green('✓') : chalk.red('✗'), message);
+        if (!ok) process.exitCode = 1;
+      }
+      return;
+    }
+    if (!supportedNode(process.versions.node))
+      throw new Error('模板需要 Node.js 22.18+（22.x）或 24.11+，请先切换版本。');
     const preset = resolvePreset(options.preset, options.demo);
     let framework =
       options.framework === undefined ? undefined : resolveFramework(options.framework);
@@ -98,6 +108,10 @@ program
       console.log(
         'MySQL 初始化使用 database/mysql/init.sh，已有数据库的升级步骤见 database/mysql/README.md。'
       );
+      const { login, upstream, port } = await developmentConfig(project.directory, framework, {});
+      console.log(`安装依赖后启动：npm run dev / pnpm dev / yarn dev → http://localhost:${port}/`);
+      console.log(`默认开发代理：${login} → ${upstream}/auth/login`);
+      console.log('诊断项目：npx @npora/create-admin doctor');
       console.log(chalk.bold.cyan('\n在线资源与演示'));
       for (const [label, url] of onlineLinks)
         console.log(`  ${chalk.bold(label)}  ${chalk.cyan(url)}`);

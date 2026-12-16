@@ -8,6 +8,8 @@ import {
   rm,
   writeFile
 } from 'node:fs/promises';
+import { digest } from './integrity.js';
+import { setTimeout as delay } from 'node:timers/promises';
 import path from 'node:path';
 import { tmpdir } from 'node:os';
 import { downloadTemplate } from 'giget';
@@ -48,6 +50,9 @@ const excluded = new Set([
   '.idea',
   'node_modules',
   'dist',
+  'dist-demo',
+  'test-results',
+  'playwright-report',
   'dist-ssr',
   '.cloudflare',
   '.wrangler',
@@ -58,7 +63,7 @@ const excluded = new Set([
   'report.html'
 ]);
 
-async function copyTemplate(
+export async function copyTemplate(
   source,
   destination,
   { contentsOnly = false } = {}
@@ -223,13 +228,24 @@ export async function createProject({
       }
       await copyTemplate(source, prepared);
     } else {
-      const downloaded = path.join(temporary, 'downloaded');
-      await download(`${TEMPLATE_REPOSITORIES[framework]}#${ref}`, {
-        dir: downloaded,
-        force: false,
-        registry: false
-      });
-      await copyTemplate(downloaded, prepared);
+      for (let attempt = 0; ; attempt++) {
+        const downloaded = path.join(temporary, 'download-' + attempt);
+        try {
+          await download(`${TEMPLATE_REPOSITORIES[framework]}#${ref}`, {
+            dir: downloaded, force: false, registry: false
+          });
+        } catch (error) {
+          const retryable = /ECONNRESET|ETIMEDOUT|EAI_AGAIN|fetch failed|network failed|\b(408|429|5\d\d)\b/i;
+          if (attempt >= 2 || !retryable.test(error.code + ' ' + error.message)) throw error;
+          await delay(400 * 2 ** attempt);
+          continue;
+        }
+        await copyTemplate(downloaded, prepared);
+        break;
+      }
+      const pins = JSON.parse(await readFile(new URL('./pins.json', import.meta.url)));
+      if (pins.ref === ref && await digest(prepared) !== pins[framework])
+        throw new Error('模板 SHA-256 校验失败，已停止创建。请检查下载缓存或模板标签。');
     }
     const { pkg: original, legacyVue } = await validateTemplate(prepared, framework);
     const pkg = await composePreset(prepared, original, legacyVue);

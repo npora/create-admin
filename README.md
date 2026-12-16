@@ -10,7 +10,7 @@
 
 ## 快速开始
 
-推荐使用 Node.js 24 LTS。生成器需要 Node.js 22.12 或以上版本，生成的项目需要 Node.js 22.18 或更新的 22.x，或 Node.js 24.11 及以上版本。
+推荐使用 Node.js 24 LTS。生成器创建项目和运行模板需要 Node.js 22.18 或更新的 22.x，或 Node.js 24.11 及以上版本。
 
 ```sh
 npx @npora/create-admin@latest my-admin
@@ -26,14 +26,14 @@ cd my-admin
 
 ### 请求层
 
-1.1.1 版的 Vue 和 React 模板都使用 `@npora/request` 2.1.0。生成器保留所选模板的依赖声明和锁文件。使用 `--ref` 或 `--template-dir` 时，依赖版本跟随指定的模板。
+1.2.0 版的 Vue 和 React 模板都使用 `@npora/request` 2.1.0。生成器保留所选模板的依赖声明和锁文件。使用 `--ref` 或 `--template-dir` 时，依赖版本跟随指定的模板。
 
 新增业务接口时，把请求函数放在 `src/api/modules/`，复用 `src/api/client.ts` 的请求客户端。查询参数和 JSON 请求体分别使用 `query` 与 `json`。具体参数见 [Request API 文档](https://github.com/npora/request/blob/main/docs/api.md)。
 
 ### 接入后端并启动
 
-1. 按生成项目的 `database/mysql/README.md` 初始化或升级数据库。参考[共享接口契约](https://github.com/npora/admin-template/blob/v1.1.1/docs/api.md)和[后端接入指南](https://www.npora.live/api-guide/)准备登录、菜单和权限接口。模板包含前端和 MySQL 脚本，后端服务需单独运行。
-2. 检查 `.env.development` 中的 `VITE_API_URL`，默认指向 `http://localhost:8080`。开发代理转发 `/api/auth/login` 时，Vue 默认发送 `/auth/login`，React 默认发送 `/api/auth/login`。请按后端路由配置代理。
+1. 按生成项目的 `database/mysql/README.md` 初始化或升级数据库。参考[共享接口契约](https://github.com/npora/admin-template/blob/v1.2.0/docs/api.md)和[后端接入指南](https://www.npora.live/api-guide/)准备登录、菜单和权限接口。模板包含前端和 MySQL 脚本，后端服务需单独运行。
+2. 检查 `.env.development` 中的 `VITE_API_URL`，默认指向 `http://localhost:8080`。新版源码默认都向后端转发 `/api/auth/login`。Vue 旧版 v1.1.1 会去掉 `/api`，升级后仍需访问 `/auth/login` 时在 Vue 的 `.env.development.local` 设置 `VITE_API_STRIP_PREFIX=true`。
 3. 在项目目录中使用自己的包管理器安装依赖并启动。以 npm 为例：
 
 ```sh
@@ -54,12 +54,18 @@ Vue 和 React 都按需加载页面。在项目的 `.env` 中调整以下设置�
 
 版本检查不会预下载所有页面或缓存业务接口。主要编辑表单离开前会提示确认，草稿不会持久化。部署时建议至少保留上一版带哈希的 JS 和 CSS，让暂缓更新的标签页继续加载资源。
 
+## 项目诊断（未发布）
+
+在生成后的项目目录运行 `npx @npora/create-admin doctor`。检查 Node.js、直接依赖和开发代理配置，并向配置的后端发送一次无凭据 GET 会话请求。401 或 403 表示接口已拒绝匿名访问，无法证明实际登录成功。请求不跟随重定向，4 秒超时，检查失败返回非零退出码。仅在可信项目中使用。若项目名称就是 doctor，使用 `doctor --yes` 创建。
+
+同版本默认远程模板会在写入项目前比对随生成器分发的 SHA-256 内容摘要。网络临时失败最多重试两次，校验失败立即退出。其他标签、分支和本地模板仅检查目录结构和必要文件，请仅使用可信来源。
+
 ## 命令行参数
 
 默认下载与生成器版本相同的模板标签。要固定版本并跳过交互，可运行：
 
 ```sh
-npx @npora/create-admin@1.1.1 my-react-admin --framework react --yes
+npx @npora/create-admin@1.2.0 my-react-admin --framework react --yes
 ```
 
 | 参数 | 用途 |
@@ -67,7 +73,7 @@ npx @npora/create-admin@1.1.1 my-react-admin --framework react --yes
 | `[project-name]` | 新项目目录名，例如 `my-admin`。使用小写字母或数字开头，不传路径或已有目录。 |
 | `--framework vue` 或 `--framework react` | 直接选择框架。 |
 | `-y`、`--yes` | 跳过交互。未提供项目名时使用 `nova-admin-app`，未指定框架时使用 Vue。 |
-| `--ref <ref>` | 指定远程模板标签或分支，例如 `--ref v1.1.1`。 |
+| `--ref <ref>` | 指定远程模板标签或分支，例如 `--ref v1.2.0`。 |
 | `--template-dir <directory>` | 从本地目录读取模板，跳过远程下载。请指定与本地源码一致的框架。 |
 | `--preset starter` | 兼容旧命令，仅支持纯净版。 |
 | `-h`、`--help` | 查看命令帮助和在线资源。 |

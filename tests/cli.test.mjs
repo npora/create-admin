@@ -92,3 +92,35 @@ test('successful project creation highlights all online resources', async (t) =>
   ])
     assert.ok(result.stdout.includes(text), `missing ${text} in CLI output`);
 });
+
+test('doctor runs without generating a directory', async t => {
+  const cwd = await mkdtemp(path.join(tmpdir(), 'doctor-'));
+  t.after(() => rm(cwd, { recursive: true, force: true }));
+  const result = run(['doctor'], cwd);
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /项目根目录/);
+  assert.deepEqual(await (await import('node:fs/promises')).readdir(cwd), []);
+});
+
+test('doctor checks node, dependencies and effective API configuration', async t => {
+  const { supportedNode, doctor, developmentConfig } = await import('../src/doctor.js');
+  for (const version of ['22.17', '23.1', '24.10']) assert.equal(supportedNode(version), false);
+  for (const version of ['22.18', '24.11', '25.0']) assert.equal(supportedNode(version), true);
+  const dir = await mkdtemp(path.join(tmpdir(), 'doctor-api-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  await mkdir(path.join(dir, 'build'));
+  await writeFile(path.join(dir, 'package.json'), JSON.stringify({
+    dependencies: { vue: '3' }, scripts: { build: 'vite build', dev: 'vite' }
+  }));
+  await writeFile(path.join(dir, 'build/vite.ts'), 'rewrite: () => {}');
+  assert.equal((await developmentConfig(dir, 'vue', {})).upstream, 'http://localhost:8080');
+  await writeFile(path.join(dir, 'build/vite.ts'), 'VITE_API_STRIP_PREFIX');
+  await writeFile(path.join(dir, '.env.development.local'), 'VITE_API_URL=http://localhost:9091');
+  const checks = await doctor(dir, async (url, init) => {
+    assert.equal(url, 'http://localhost:9091/api/auth/session');
+    assert.equal(init.redirect, 'manual');
+    return new Response(null, { status: 401 });
+  });
+  assert.deepEqual(checks.map(([ok]) => ok), [true, false, true, true]);
+  await assert.rejects(developmentConfig(dir, 'vue', { VITE_API_URL: 'file:///tmp' }), /API_URL/);
+});
