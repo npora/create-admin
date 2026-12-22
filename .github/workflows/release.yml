@@ -25,25 +25,25 @@ jobs:
       run:
         working-directory: create-nova-admin
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           path: create-nova-admin
           persist-credentials: false
       - name: Check out the matching template release
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           repository: npora/admin-template
           ref: ${{ github.ref_name }}
           path: admin-template
           persist-credentials: false
       - name: Check out the React template
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           repository: npora/admin-template-react
           ref: ${{ github.ref_name }}
           path: admin-template-react
           persist-credentials: false
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           registry-url: https://registry.npmjs.org
