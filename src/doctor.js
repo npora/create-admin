@@ -31,10 +31,12 @@ export async function developmentConfig(dir, framework, environment = process.en
     throw new Error('请检查 VITE_API_URL，使用不含凭据和查询参数的 HTTP(S) 地址。');
   }
 
-  const legacy = framework === 'vue' && (await optional(path.join(dir, 'build/vite.ts')));
-  const strip = framework === 'vue' && (legacy.includes('VITE_API_STRIP_PREFIX')
+  const proxyFile = framework === 'vue' ? 'build/vite.ts' : 'vite.config.ts';
+  const proxy = await optional(path.join(dir, proxyFile));
+  // Older Vue templates used an unconditional rewrite before the switch existed.
+  const strip = proxy.includes('VITE_API_STRIP_PREFIX')
     ? env.VITE_API_STRIP_PREFIX === 'true'
-    : /rewrite\s*:/.test(legacy));
+    : framework === 'vue' && /rewrite\s*:/.test(proxy);
   return {
     login: prefix + '/auth/login',
     upstream: target.href.replace(/\/+$/, '') + (strip ? '' : prefix),

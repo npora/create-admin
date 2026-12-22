@@ -1,8 +1,16 @@
 # 变更记录
 
+## 1.3.0
+
+- 修复 React 开启 `VITE_API_STRIP_PREFIX=true` 后登录代理提示和 `doctor` 诊断仍保留 API 前缀的问题。保留 Vue 旧模板的自动重写兼容。
+- 使用同版本的 Vue 和 React 纯净模板，两套模板锁定 `@npora/request` 2.1.2。
+
+- 更正 README 中 `doctor` 的发布状态，补充两种框架的非交互命令、锁文件版本、代理前缀和诊断示例。
+
 ## 1.2.2
 
 - 修正 npm 中生成器的 Node.js 版本声明，与 Vue 和 React 模板的实际要求保持一致。支持 22.18 及更新的 22.x，或 24.11 及以上版本。
+- 配套使用 Vue 和 React 的 `v1.2.2` 纯净模板，两者锁定 `@npora/request` 2.1.0。
 
 ## 1.2.1
 

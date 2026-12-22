@@ -6,11 +6,11 @@
 
 [Npora 官网](https://www.npora.live/) · [Vue 在线演示](https://vue.npora.live/) · [React 在线演示](https://react.npora.live/) · [Request 控制台](https://request.npora.live/zh-cn/playground/)
 
-两套演示共用 API 和演示数据库。公开账号为 `admin`，密码为 `123456`。生成的项目连接你自己的后端，登录时请使用该后端创建的账号。
+两套在线演示共用 API 和 D1 数据库，请勿写入真实信息。公开账号为 `admin`，密码为 `123456`。生成的项目连接你自己的后端，登录时请使用该后端创建的账号。
 
 ## 快速开始
 
-推荐使用 Node.js 24 LTS（24.11 及以上）。生成器与 Vue、React 模板支持相同的 Node.js 版本范围 `^22.18.0 || >=24.11.0`。如果当前使用 Node.js 23，请先切换版本。
+推荐使用 Node.js 24（24.11 及以上）。生成器与 Vue、React 模板支持相同的 Node.js 版本范围 `^22.18.0 || >=24.11.0`。如果当前使用 Node.js 23，请先切换版本。
 
 ```sh
 npx @npora/create-admin@latest my-admin
@@ -26,15 +26,15 @@ cd my-admin
 
 ### 请求层
 
-1.2.2 版的 Vue 和 React 模板都使用 `@npora/request` 2.1.0。生成器保留所选模板的依赖声明和锁文件。使用 `--ref` 或 `--template-dir` 时，依赖版本跟随指定的模板。
+1.3.0 版的 Vue 和 React 模板都声明 `@npora/request` 为 `^2.1.2`，随附的 `package-lock.json` 锁定 2.1.2。使用 `npm ci` 会安装锁定版本。生成器保留所选模板的依赖声明和锁文件。使用 `--ref` 或 `--template-dir` 时，依赖版本跟随指定的模板。
 
-新增业务接口时，把请求函数放在 `src/api/modules/`，复用 `src/api/client.ts` 的请求客户端。查询参数和 JSON 请求体分别使用 `query` 与 `json`。具体参数见 [Request API 文档](https://github.com/npora/request/blob/main/docs/api.md)。
+新增业务接口时，把请求函数放在 `src/api/modules/`，复用 `src/api/client.ts` 的请求客户端。查询参数和 JSON 请求体分别使用 `query` 与 `json`。具体参数见 [Request API 文档](https://request.npora.live/zh-cn/api/)。
 
 ### 接入后端并启动
 
-1. 按生成项目的 `database/mysql/README.md` 初始化或升级数据库。参考[共享接口契约](https://github.com/npora/admin-template/blob/v1.2.2/docs/api.md)和[后端接入指南](https://www.npora.live/api-guide/)准备登录、菜单和权限接口。模板包含前端和 MySQL 脚本，后端服务需单独运行。
-2. 检查 `.env.development` 中的 `VITE_API_URL`，默认指向 `http://localhost:8080`。新版源码默认都向后端转发 `/api/auth/login`。Vue 旧版 v1.1.1 会去掉 `/api`，升级后仍需访问 `/auth/login` 时在 Vue 的 `.env.development.local` 设置 `VITE_API_STRIP_PREFIX=true`。
-3. 在项目目录中使用自己的包管理器安装依赖并启动。以 npm 为例：
+1. 按生成项目的 `database/mysql/README.md` 初始化或升级数据库。参考[共享接口契约](https://github.com/npora/admin-template/blob/v1.3.0/docs/api.md)和[后端接入指南](https://www.npora.live/api-guide/)准备登录、菜单和权限接口。模板包含前端和 MySQL 脚本，后端服务需单独运行。
+2. 检查 `.env.development` 中的 `VITE_API_URL`，默认指向 `http://localhost:8080`。1.3.0 的两套模板默认保留 `/api`，登录请求转发到 `http://localhost:8080/api/auth/login`。如果后端使用 `/auth/login`，在 `.env.development.local` 中设置 `VITE_API_STRIP_PREFIX=true` 并重启开发服务器。
+3. 在项目目录中使用自己的包管理器安装依赖并启动。以下示例使用 npm。
 
 ```sh
 npm ci
@@ -54,18 +54,35 @@ Vue 和 React 都按需加载页面。在项目的 `.env` 中调整以下设置�
 
 版本检查不会预下载所有页面或缓存业务接口。主要编辑表单离开前会提示确认，草稿不会持久化。部署时建议至少保留上一版带哈希的 JS 和 CSS，让暂缓更新的标签页继续加载资源。
 
-## 项目诊断（未发布）
+## 项目诊断
 
-在生成后的项目目录运行 `npx @npora/create-admin doctor`。检查 Node.js、直接依赖和开发代理配置，并向配置的后端发送一次无凭据 GET 会话请求。401 或 403 表示接口已拒绝匿名访问，无法证明实际登录成功。请求不跟随重定向，4 秒超时，检查失败返回非零退出码。仅在可信项目中使用。若项目名称就是 doctor，使用 `doctor --yes` 创建。
+从 1.2.0 起，安装依赖并启动后端后，可在可信的项目根目录运行以下命令。
+
+```sh
+npx @npora/create-admin@1.3.0 doctor
+```
+
+命令检查 Node.js、直接依赖和开发代理配置，默认向 `http://localhost:8080/api/auth/session` 发送一次无凭据 GET 请求。请求不跟随重定向，4 秒超时。检查失败时命令返回非零退出码。
+
+| 诊断结果 | 下一步 |
+| --- | --- |
+| HTTP 401 或 403 | 匿名会话检查通过。再用自己的后端账号测试登录、刷新和动态菜单。 |
+| HTTP 404 | 核对代理目标与路径前缀。Vue 和 React 均在设置 `VITE_API_STRIP_PREFIX=true` 时检查 `/auth/session`，默认检查 `/api/auth/session`。 |
+| 连接失败或超时 | 确认后端已运行，检查 `VITE_API_URL` 和端口。 |
+
+若项目名称就是 `doctor`，使用 `npx @npora/create-admin@1.3.0 doctor --yes` 创建。
+
+## 模板来源与校验
 
 同版本默认远程模板会在写入项目前比对随生成器分发的 SHA-256 内容摘要。网络临时失败最多重试两次，校验失败立即退出。其他标签、分支和本地模板仅检查目录结构和必要文件，请仅使用可信来源。
 
 ## 命令行参数
 
-默认下载与生成器版本相同的模板标签。要固定版本并跳过交互，可运行：
+默认下载与生成器版本相同的模板标签。需要固定版本并跳过交互时，按框架任选一条命令。
 
 ```sh
-npx @npora/create-admin@1.2.2 my-react-admin --framework react --yes
+npx @npora/create-admin@1.3.0 my-vue-admin --yes
+npx @npora/create-admin@1.3.0 my-react-admin --framework react --yes
 ```
 
 | 参数 | 用途 |
@@ -73,11 +90,13 @@ npx @npora/create-admin@1.2.2 my-react-admin --framework react --yes
 | `[project-name]` | 新项目目录名，例如 `my-admin`。使用小写字母或数字开头，不传路径或已有目录。 |
 | `--framework vue` 或 `--framework react` | 直接选择框架。 |
 | `-y`、`--yes` | 跳过交互。未提供项目名时使用 `nova-admin-app`，未指定框架时使用 Vue。 |
-| `--ref <ref>` | 指定远程模板标签或分支，例如 `--ref v1.2.2`。 |
+| `--ref <ref>` | 指定远程模板标签或分支，例如 `--ref v1.3.0`。 |
 | `--template-dir <directory>` | 从本地目录读取模板，跳过远程下载。请指定与本地源码一致的框架。 |
 | `--preset starter` | 兼容旧命令，仅支持纯净版。 |
 | `-h`、`--help` | 查看命令帮助和在线资源。 |
 | `-V`、`--version` | 查看生成器版本。 |
+
+生成器不再接收 `--api-url`，也不提供 `--demo`。请在生成后设置开发代理，体验公开演示可使用页首链接。
 
 ## 账号与权限
 

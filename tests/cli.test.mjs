@@ -134,3 +134,33 @@ test('doctor checks dependencies and effective API configuration', async t => {
   assert.deepEqual(checks.map(([ok]) => ok), [true, false, true, true]);
   await assert.rejects(developmentConfig(dir, 'vue', { VITE_API_URL: 'file:///tmp' }), /API_URL/);
 });
+
+for (const framework of ['vue', 'react']) {
+  test(`doctor follows ${framework} proxy prefix settings for login and session`, async t => {
+    const { doctor, developmentConfig } = await import('../src/doctor.js');
+    const dir = await mkdtemp(path.join(tmpdir(), 'doctor-prefix-'));
+    t.after(() => rm(dir, { recursive: true, force: true }));
+    await mkdir(path.join(dir, 'build'));
+    await writeFile(path.join(dir, 'package.json'), JSON.stringify({
+      dependencies: { [framework]: '*' }, scripts: { dev: 'vite', build: 'vite build' }
+    }));
+    const config = framework === 'vue' ? 'build/vite.ts' : 'vite.config.ts';
+    await writeFile(path.join(dir, config), 'VITE_API_STRIP_PREFIX');
+    await writeFile(path.join(dir, '.env'), 'VITE_API_PREFIX=/api/v2\nVITE_API_URL=http://localhost:9091/backend/');
+    await writeFile(path.join(dir, '.env.development.local'), 'VITE_API_STRIP_PREFIX=true');
+    const endpoint = 'http://localhost:9091/backend';
+    const stripped = await developmentConfig(dir, framework, {});
+    assert.equal(stripped.login, '/api/v2/auth/login');
+    assert.equal(stripped.upstream, endpoint);
+    const retained = await developmentConfig(dir, framework, { VITE_API_STRIP_PREFIX: 'false' });
+    assert.equal(retained.upstream, endpoint + '/api/v2');
+    let session;
+    const checks = await doctor(dir, async url => {
+      session = url;
+      return new Response(null, { status: 403 });
+    });
+    assert.equal(session, endpoint + '/auth/session');
+    assert.equal(checks[2][1], '/api/v2/auth/login → ' + endpoint + '/auth/login');
+    assert.equal(checks[3][0], true);
+  });
+}
