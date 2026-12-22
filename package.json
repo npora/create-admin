@@ -20,7 +20,7 @@
   "author": "niping9542",
   "license": "MIT",
   "dependencies": {
-    "chalk": "^5.3.0",
+    "chalk": "^6.0.1",
     "commander": "^12.1.0",
     "giget": "^3.3.0",
     "ora": "^8.0.1"
